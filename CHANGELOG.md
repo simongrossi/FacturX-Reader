@@ -5,10 +5,16 @@ Tant que la version est en `0.y.z`, l'application est en développement initial 
 
 ## [Non publié]
 
+## [0.12.0] - Préversion en préparation
+
 ### Ajouté
 
 - **Aide → Mises à jour…** permet de vérifier les publications GitHub et d’activer les notifications automatiques. La recherche automatique est désactivée par défaut.
 - L’installation d’un paquet signé compatible nécessite une confirmation avant le téléchargement et le redémarrage. Le téléchargement manuel reste accessible.
+
+### Installation
+
+- Depuis la 0.11.0 ou une version antérieure, installez cette préversion manuellement. Elle contient la clé publique qui permettra de vérifier les mises à jour suivantes.
 
 ## [0.11.0] - 2026-11-17
 
