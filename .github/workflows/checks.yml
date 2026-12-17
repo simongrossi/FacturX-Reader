@@ -41,6 +41,12 @@ jobs:
 
   browser:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Garder l'image alignée sur @playwright/test dans package-lock.json.
+    # Son Chromium préinstallé évite un blocage après le téléchargement en CI.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,7 +55,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:js
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
   rust:
     runs-on: windows-latest
