@@ -5,6 +5,11 @@ Tant que la version est en `0.y.z`, l'application est en développement initial 
 
 ## [Non publié]
 
+### Ajouté
+
+- **Aide → Mises à jour…** permet de vérifier les publications GitHub et d’activer les notifications automatiques. La recherche automatique est désactivée par défaut.
+- L’installation d’un paquet signé compatible nécessite une confirmation avant le téléchargement et le redémarrage. Le téléchargement manuel reste accessible.
+
 ## [0.11.0] - 2026-11-17
 
 ### Ajouté

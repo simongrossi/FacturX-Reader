@@ -11,6 +11,8 @@ jobs:
   build:
     permissions:
       contents: write
+    outputs:
+      release_id: ${{ steps.release.outputs.releaseId }}
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +31,7 @@ jobs:
         if: startsWith(matrix.platform, 'ubuntu')
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev patchelf
 
       - uses: actions/setup-node@v4
         with:
@@ -49,13 +51,63 @@ jobs:
       - name: Tests du moteur
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib
 
-      - uses: tauri-apps/tauri-action@v0
+      # La clé publique doit être embarquée dès la première version qui
+      # proposera des installations. Sans clés, conserver les builds manuels.
+      - name: Préparer la signature des mises à jour
+        id: updater
+        shell: bash
+        env:
+          TAURI_SIGNING_PUBLIC_KEY: ${{ vars.TAURI_SIGNING_PUBLIC_KEY }}
+          HAS_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [[ -z "$TAURI_SIGNING_PUBLIC_KEY" && "$HAS_PRIVATE_KEY" == false ]]; then
+            echo "::notice::Sans clés Tauri, les mises à jour seront proposées sur GitHub."
+            exit 0
+          fi
+          if [[ -z "$TAURI_SIGNING_PUBLIC_KEY" || "$HAS_PRIVATE_KEY" != true ]]; then
+            echo "::error::Configurez ensemble les clés publique et privée de mise à jour."
+            exit 1
+          fi
+          node scripts/updater-config.cjs > updater.conf.json
+          echo "args=--config updater.conf.json" >> "$GITHUB_OUTPUT"
+
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
+        id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Factur-X Reader ${{ github.ref_name }}"
           releaseDraft: true
           # 0.y.z = developpement initial (SemVer) : publie comme pre-version
           prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
-          args: ${{ matrix.args }}
+          uploadUpdaterJson: ${{ vars.TAURI_SIGNING_PUBLIC_KEY != '' }}
+          retryAttempts: 2
+          args: ${{ matrix.args }} ${{ steps.updater.outputs.args }}
+
+  # Chaque plateforme complète le même manifeste dans le brouillon.
+  verify-updater:
+    needs: build
+    if: vars.TAURI_SIGNING_PUBLIC_KEY != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Accès au brouillon privé avant publication.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Lire le manifeste Tauri du brouillon
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api/$RELEASE_ID" > release.json
+          asset=$(jq -er '.assets[] | select(.name == "latest.json") | .id' release.json)
+          gh api -H 'Accept: application/octet-stream' "$api/assets/$asset" > latest.json
+      - name: Vérifier la version, les paquets et la clé de signature
+        env:
+          TAURI_SIGNING_PUBLIC_KEY: ${{ vars.TAURI_SIGNING_PUBLIC_KEY }}
+        run: node scripts/check-updater.cjs release.json latest.json

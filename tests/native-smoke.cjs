@@ -93,6 +93,13 @@ async function main() {
   }
   try {
     let page = await launch();
+    // Vérifier le canal Tauri et le refus natif sans consulter GitHub.
+    await expect(page.locator('#set-updates')).toHaveValue('off');
+    const refusal = await page.evaluate(async () => {
+      try { await api.installUpdate('0.0.0', () => {}); }
+      catch (error) { return String(error); }
+    });
+    expect(refusal).toContain('Relancez la vérification');
     await expect(page.locator('.document-tab-group')).toHaveCount(0);
     await page.evaluate(async fixture => { await addPaths({ files: [fixture] }); }, fixture);
     await expect(page.locator('.pdf-page')).toHaveCount(2);

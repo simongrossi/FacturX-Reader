@@ -260,9 +260,11 @@ lot avec historique et suivi. Ce qui en ressort pour le plan :
 
 ## P3 — Conformité et distribution
 
-- [ ] **Signature Windows, notarisation macOS**, puis mise à jour automatique Tauri. À reprendre
-  lors du chantier de distribution, avant de promouvoir l’intégration au système. Les
-  installeurs actuels restent non signés et présentés comme préversions.
+- [x] Vérification facultative des mises à jour et installation après confirmation via Tauri.
+- [ ] Configurer les clés de distribution et tester le passage entre deux
+  [publications signées](docs/UPDATES.md) sur chaque système.
+- [ ] **Signature Windows et notarisation macOS**. Les préversions actuelles restent
+  distribuées sans signature de l’éditeur au niveau du système.
 - [x] Règles métier EN 16931 évaluées nativement : BR, BR-CO, BR-DEC et règles par catégorie de
   TVA, reliées aux données concernées. Hors Schematron officiel.
 - [ ] Compléter les règles natives : listes de codes (pays, devises, unités, types de facture),

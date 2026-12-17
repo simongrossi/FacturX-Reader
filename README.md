@@ -33,8 +33,8 @@ Application de bureau légère pour Factur-X, UBL et CII (EN 16931) — Windows,
 Déposez une facture, ou un dossier entier. Factur-X Reader affiche le PDF, traduit le XML en
 tableaux lisibles en français, **recalcule les montants** et signale ce qui ne colle pas.
 
-- **100 % local** : aucun serveur, aucun appel réseau, aucun compte. La bibliothèque est un
-  fichier sur votre poste, désactivable.
+- **Factures traitées en local**. Aucun compte requis. La bibliothèque reste sur votre poste
+  et vous pouvez la désactiver. La recherche de mises à jour sur GitHub est facultative.
 - **Léger** : installeur Windows d'environ 5 Mo, exécutable d'environ 19 Mo, moteur de validation
   et règles officielles compris.
 - **Pensé pour vérifier**, pas seulement pour afficher : contrôles, pointage, suivi, exports.
@@ -125,9 +125,7 @@ Aloaha), aux logiciels de gestion et aux outils en ligne de commande, et liste c
 
 ## Téléchargement
 
-La [préversion 0.8.0](https://github.com/simongrossi/FacturX-Reader/releases/tag/v0.8.0)
-contient les installeurs ; les autres versions restent sur la page
-[Releases](https://github.com/simongrossi/FacturX-Reader/releases) :
+Retrouvez les installeurs sur la [page des versions GitHub](https://github.com/simongrossi/FacturX-Reader/releases).
 
 | Système | Fichier |
 |---|---|
@@ -137,6 +135,23 @@ contient les installeurs ; les autres versions restent sur la page
 
 Ils sont produits par le workflow GitHub à chaque tag `vX.Y.Z`, ou localement par `npm run build`
 (voir [Développement](#développement)).
+
+### Mises à jour
+
+Ouvrez **Aide → Mises à jour…** et cliquez sur **Vérifier maintenant**. Pour recevoir les
+notifications, activez **Vérification automatique**. L’application consulte alors GitHub à
+l’activation, à chaque démarrage et toutes les 12 heures tant qu’elle reste ouverte.
+Ce réglage est désactivé par défaut. Aucune facture ni donnée de la bibliothèque n’est transmise.
+
+Le bandeau propose **Plus tard** pour la session en cours et **Ignorer cette version** pour
+masquer les prochains rappels de cette version. Vous pouvez toujours la retrouver manuellement.
+Les préversions numérotées `0.x.y` sont incluses.
+
+Si un paquet signé compatible est disponible, terminez votre travail puis choisissez
+**Installer…** et confirmez le redémarrage. Tauri vérifie la signature et la version avant
+l’installation. Sinon, le bouton **Notes et téléchargement sur GitHub** ouvre la publication
+correspondante dans votre navigateur. Pour les mainteneurs, voir le
+[guide de publication des mises à jour](docs/UPDATES.md).
 
 ## Stack
 
@@ -698,7 +713,7 @@ et mémorisé :
 
 Prérequis : [Rust](https://rustup.rs), Node.js et les
 [dépendances système de Tauri](https://tauri.app/start/prerequisites/) (WebView2 sous Windows,
-`libwebkit2gtk-4.1` sous Linux).
+`libwebkit2gtk-4.1` et les en-têtes OpenSSL sous Linux).
 
 ```bash
 npm install      # une fois : installe la CLI Tauri
@@ -741,6 +756,7 @@ web/                       interface (aucune étape de compilation)
   controls.js              verdicts et synthèse, communs à la fiche, au tableau et au rapport
   imports.js               choix du XML et du PDF dans une archive ambiguë
   workspace.js             accueil, onglets, session
+  updates.js               réglage, notifications et confirmation des mises à jour
   batch.js                 tableau multi-factures
   review.js                suivi de vérification, rapport de contrôle
   library.js               bibliothèque locale, historique des prix
@@ -764,6 +780,7 @@ src-tauri/
   src/pointages.rs         pointages et suivi : persistance, sauvegardes, export/import
   src/bibliotheque.rs      bibliothèque locale (SQLite) : historique, IBAN, doublons, prix
   src/lib.rs               commandes exposées au front
+  src/updates.rs           publications GitHub et installation signée Tauri
   examples/dump.rs         export JSON d'une facture
   tests/samples.rs         test sur les factures de samples/
   tests/accounting_corpus.rs corpus comptable synthétique (tests/corpus/accounting/)

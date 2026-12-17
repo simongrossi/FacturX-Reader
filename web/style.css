@@ -98,6 +98,19 @@ body { display: flex; flex-direction: column; }
 .document-close { padding: 8px; }
 .document-close:hover, .welcome-action:hover { background: var(--row-hover); }
 .workspace-message { padding: 8px 20px; background: #fff1bf; color: #493700; }
+#update-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+#update-banner > span { flex: 1; }
+#update-current { color: var(--muted); }
+#update-progress { width: 100%; margin-bottom: 16px; accent-color: var(--accent); }
+#update-status { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 .welcome-brand { display: flex; align-items: center; gap: 14px; width: min(720px, 100%); text-align: left; }
 .welcome-brand .empty-icon { height: 44px; margin: 0; }
 .welcome-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: min(720px, 100%); margin: 22px auto 0; text-align: left; }
@@ -1065,6 +1078,8 @@ tr.flash { animation: flash 1.8s ease-out; }
   color: var(--text);
   box-shadow: var(--shadow-lg);
 }
+/* Garder la fermeture et la version visibles lors de l’accès direct aux mises à jour. */
+#settings-dialog[open] { display: flex; flex-direction: column; }
 .settings::backdrop { background: var(--overlay); backdrop-filter: blur(3px); }
 .settings-head {
   display: flex;
@@ -1288,7 +1303,7 @@ tr.flash { animation: flash 1.8s ease-out; }
 /* ---------- impression ---------- */
 @media print {
   .menubar, .topbar, .tabbar, .quick-search, .sidebar, .tabs, .file-head-right, .pdf-toolbar,
-  .lines-tools, .batch-tools, .pane-tools, .ctx-menu, .doc-picker, .pop, .toast, #workspace-message, .review-panel,
+  .lines-tools, .batch-tools, .pane-tools, .ctx-menu, .doc-picker, .pop, .toast, #workspace-message, #update-banner, .review-panel,
   .col-point, .col-detail, .controls-report, .line-detail-row:not(.open) { display: none !important; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   body, .layout, #reading-panes { display: block !important; }

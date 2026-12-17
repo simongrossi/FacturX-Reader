@@ -63,6 +63,12 @@
     </button>
   </div>
 </div>
+<div id="update-banner" hidden>
+  <span role="status"><strong id="update-available"></strong> <span id="update-current"></span></span>
+  <button type="button" id="update-details" class="btn btn-sm primary">Voir la mise à jour</button>
+  <button type="button" id="update-later" class="btn btn-sm">Plus tard</button>
+  <button type="button" id="update-skip" class="btn btn-sm">Ignorer cette version</button>
+</div>
 <div id="workspace-message" class="workspace-message" role="status" hidden>
   <span id="workspace-message-text"></span>
   <button type="button" id="workspace-message-close" class="icon-btn" title="Fermer ce message" aria-label="Fermer ce message">✕</button>
@@ -491,12 +497,45 @@
       <progress id="watch-folder-progress" hidden max="1" value="0"></progress>
       <p id="watch-folder-status" class="setting-help" role="status">Surveillance inactive.</p>
     </section>
+    <section class="settings-group" id="update-settings">
+      <h3>Mises à jour</h3>
+      <div class="setting">
+        <label class="setting-label" for="set-updates">Vérification automatique
+          <span class="setting-help">Si vous activez cette option, l’application consulte GitHub au démarrage puis toutes les 12 heures. Aucune donnée de facture n’est transmise.</span>
+        </label>
+        <select id="set-updates" data-setting="updates">
+          <option value="off">Désactivée</option>
+          <option value="on">Activée</option>
+        </select>
+      </div>
+      <p id="update-status" role="status">L’installation nécessite votre accord.</p>
+      <div class="setting-actions">
+        <button type="button" id="update-install" class="btn btn-sm primary" hidden>Installer…</button>
+        <button type="button" id="update-check" class="btn btn-sm">Vérifier maintenant</button>
+        <button type="button" id="update-releases" class="btn btn-sm">Voir les versions sur GitHub</button>
+      </div>
+    </section>
   </div>
   <p class="settings-credits">Idée originale : Christophe Mehault · Version Rust : Simon Grossi<br>
     Licence PolyForm Shield 1.0.0 — utilisation libre, produit concurrent interdit.</p>
   <div class="settings-foot">
     <span class="settings-version" id="settings-version"></span>
     <button type="button" id="settings-reset" class="btn btn-sm">Rétablir les valeurs par défaut</button>
+  </div>
+</dialog>
+
+<dialog class="settings" id="update-confirm" aria-labelledby="update-confirm-title" aria-describedby="update-warning">
+  <div class="settings-head"><h2 id="update-confirm-title"></h2></div>
+  <div class="settings-body">
+    <p id="update-warning">Factur-X Reader téléchargera la mise à jour, vérifiera sa signature puis redémarrera. Terminez votre travail avant de continuer.</p>
+    <div id="update-running" hidden>
+      <p id="update-step" role="status"></p>
+      <progress id="update-progress" aria-labelledby="update-step" max="100"></progress>
+    </div>
+  </div>
+  <div class="settings-foot" id="update-buttons">
+    <button type="button" id="update-cancel" class="btn" autofocus>Annuler</button>
+    <button type="button" id="update-confirm-install" class="btn primary">Installer et redémarrer</button>
   </div>
 </dialog>
 
@@ -540,6 +579,7 @@
 <script src="anomalies.js"></script>
 <script src="pdf-compare.js"></script>
 <script src="app.js"></script>
+<script src="updates.js"></script>
 <script src="watch-folder.js"></script>
 <script src="workspace.js"></script>
 <script src="review.js"></script>
