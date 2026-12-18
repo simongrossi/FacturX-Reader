@@ -2,6 +2,9 @@
 src-tauri/target/
 src-tauri/gen/
 node_modules/
+# Surcharge de configuration locale pour les mises à jour Tauri
+/updater.conf.json
+*.key
 
 # Factures reelles servant aux tests locaux : jamais versionnees
 samples/

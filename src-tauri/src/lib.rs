@@ -7,6 +7,7 @@ mod schematron;
 mod xsd;
 mod tables;
 mod split;
+mod updates;
 
 #[cfg(feature = "reference-validation")]
 pub mod reference_validation {
@@ -281,6 +282,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            updates::setup(app)?;
             let data_dir = app.path().app_data_dir().ok();
             // FACTURX_DATA_DIR impose le dossier des donnees (tests natifs, profils separes).
             let forced = std::env::var_os("FACTURX_DATA_DIR").map(PathBuf::from);
@@ -316,6 +318,9 @@ pub fn run() {
             print_window,
             schematron::validate_schematron,
             app_info,
+            updates::check_update,
+            updates::install_update,
+            updates::open_releases,
             pointages::get_pointage,
             pointages::set_pointage,
             pointages::clear_pointage,

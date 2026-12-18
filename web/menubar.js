@@ -72,6 +72,7 @@ const MENUBAR = [
     { label: "Panneau des fichiers", run: () => toggleSidebar(), checked: () => !byId("sidebar").classList.contains("collapsed") },
   ] },
   { label: "Aide", items: [
+    { label: "Mises à jour…", run: openUpdateSettings },
     { label: "À propos de Factur-X Reader", run: () => byId("btn-settings").click() },
     { label: "Licences des composants tiers", run: () => showLicenses() },
   ] },

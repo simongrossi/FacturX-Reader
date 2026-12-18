@@ -89,6 +89,13 @@ const api = {
   setPointage: (hash, lines, filename) => invoke("set_pointage", { hash, lines, filename }),
   clearPointage: (hash) => invoke("clear_pointage", { hash }),
   appInfo: () => invoke("app_info"),
+  checkUpdate: () => invoke("check_update"),
+  installUpdate(version, onProgress) {
+    const progress = new window.__TAURI__.core.Channel();
+    progress.onmessage = onProgress;
+    return invoke("install_update", { version, progress });
+  },
+  openReleases: () => invoke("open_releases"),
   getReviews: () => invoke("get_reviews"),
   setReview: (key, review, filename) => invoke("set_review", { key, review, filename }),
   dataStatus: () => invoke("data_status"),
@@ -2532,7 +2539,7 @@ function displayMenuItems() {
 
 const SETTINGS_KEY = "fx-settings";
 const THEME_KEY = "fx-theme";   // lu par index.html avant le premier rendu
-const SETTING_DEFAULTS = { theme: "jour", density: "normal", defaultTab: "pdf", pdfZoom: "1.25", startup: "restore", library: "on", printMode: "mixed", displayPreset: "full" };
+const SETTING_DEFAULTS = { theme: "jour", density: "normal", defaultTab: "pdf", pdfZoom: "1.25", startup: "restore", library: "on", printMode: "mixed", displayPreset: "full", updates: "off" };
 const SETTING_CHOICES = {
   displayPreset: ["full", "accounting", "stock", "custom"],
   theme: ["jour", "nuit", "auto", "girl"],
@@ -2540,6 +2547,7 @@ const SETTING_CHOICES = {
   defaultTab: ["pdf", "data"],
   startup: ["restore", "home"],
   library: ["on", "off"],
+  updates: ["off", "on"],
   pdfZoom: ["fit", "0.75", "1", "1.25", "1.5", "2"],
   printMode: ["mixed", "xml", "doc"],
 };
@@ -2635,6 +2643,7 @@ function wireSettings() {
   api.appInfo().then((info) => {
     if (!info) return;
     byId("settings-version").textContent = "Factur-X Reader " + info.version;
+    byId("update-current").textContent = "Version installée " + info.version;
     byId("settings-pointages-path").textContent = info.pointages;
     byId("settings-data").hidden = false;
     const copy = byId("settings-copy-path");
@@ -2728,6 +2737,7 @@ function wireUI() {
 
 window.addEventListener("DOMContentLoaded", async () => {
   wireSettings();
+  wireUpdates();
   wireWatchFolder();
   wireDnD();
   wireUI();

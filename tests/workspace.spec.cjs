@@ -44,13 +44,27 @@ test('montants exacts du tableau : arrondis et valeurs au-delà de la précision
 });
 async function mockBackend(page, pdf = null, extra = {}) {
   await page.addInitScript(({ pdf, extra }) => {
-    window.__TAURI__ = { core: { invoke: async (command, args, options) => {
+    window.__updates = { checks: [], installs: [], releases: [] };
+    window.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args, options) => {
       if (command === 'pick_watch_folder') return window.__watchPick || null;
       if (command === 'scan_watch_folder') return window.__watchSnapshot ||
         JSON.parse(sessionStorage.getItem('mock-watch-snapshot') || 'null') ||
         { folder: args.folder, files: [], truncated: false, max: 500 };
       if (command === 'startup_paths') return { files: [] };
       if (command === 'app_info') return { version: 'test', pointages: 'test' };
+      if (command === 'check_update') {
+        window.__updates.checks.push(args ?? null);
+        if (window.__updateOffline) throw 'GitHub inaccessible.';
+        return window.__updateOffer || null;
+      }
+      if (command === 'open_releases') { window.__updates.releases.push(args ?? null); return; }
+      if (command === 'install_update') {
+        const { progress, ...params } = args;
+        window.__updates.installs.push(params);
+        progress.onmessage(53);
+        await new Promise(resolve => { window.__finishUpdate = resolve; });
+        throw 'Signature invalide.';
+      }
       if (command === 'library_confirm_iban') {
         window.__ibanConfirmation = args;
         return { hashes: [args.hash], check: {
@@ -127,6 +141,96 @@ async function mockBackend(page, pdf = null, extra = {}) {
     } } };
   }, { pdf, extra });
 }
+
+test('mises à jour manuelles depuis Aide, hors ligne par défaut et téléchargement de secours', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto(url);
+  await page.locator('#menubar').getByRole('button', { name: 'Aide' }).click();
+  await page.getByRole('menuitem', { name: 'Mises à jour…' }).click();
+  await expect(page.locator('#set-updates')).toHaveValue('off');
+  expect(await page.evaluate(() => window.__updates.checks)).toEqual([]);
+  await page.locator('#update-check').click();
+  await expect(page.locator('#update-status')).toContainText('à jour');
+  await page.evaluate(() => { window.__updateOffline = true; });
+  await page.locator('#update-check').click();
+  await expect(page.locator('#update-status')).toContainText('GitHub inaccessible');
+  await page.evaluate(() => {
+    window.__updateOffline = false;
+    window.__updateOffer = { version: '0.12.0', prerelease: true, installable: false };
+  });
+  await page.locator('#update-check').click();
+  await expect(page.locator('#update-status')).toContainText('0.12.0');
+  await expect(page.locator('#update-install')).toBeHidden();
+  await page.locator('#update-releases').click();
+  expect(await page.evaluate(() => window.__updates)).toEqual({
+    checks: [null, null, null], releases: [null], installs: [],
+  });
+});
+
+test('mises à jour automatiques au démarrage et toutes les 12 h, report et version ignorée', async ({ page }) => {
+  await mockBackend(page);
+  await page.addInitScript(() => { window.__updateOffer = { version: '0.12.0', prerelease: true, installable: true }; });
+  await page.clock.install();
+  await page.goto(url);
+  const banner = page.locator('#update-banner');
+  const checks = () => page.evaluate(() => window.__updates.checks.length);
+  const hour = 60 * 60 * 1000;
+  await page.clock.fastForward(12 * hour);
+  expect(await checks()).toBe(0);
+  await page.locator('#btn-settings').click();
+  await page.locator('#set-updates').selectOption('on');
+  await page.locator('#settings-close').click();
+  await expect(banner).toContainText('0.12.0');
+  await page.locator('#update-later').click();
+  await page.clock.fastForward(11 * hour);
+  expect(await checks()).toBe(1);
+  await page.clock.fastForward(hour);
+  expect(await checks()).toBe(2);
+  await expect(banner).toBeHidden();
+  await page.reload();
+  await expect(banner).toBeVisible();
+  await page.locator('#update-skip').click();
+  await page.reload();
+  expect(await checks()).toBe(1);
+  await expect(banner).toBeHidden();
+  await page.locator('#btn-settings').click();
+  await page.locator('#update-check').click();
+  await expect(page.locator('#update-install')).toBeVisible();
+  await page.locator('#settings-close').click();
+  await page.evaluate(() => { window.__updateOffer = { ...window.__updateOffer, version: '0.13.0' }; });
+  await page.clock.fastForward(12 * hour);
+  await expect(banner).toContainText('0.13.0');
+  await page.locator('#update-details').click();
+  await page.locator('#settings-reset').click();
+  await expect(page.locator('#set-updates')).toHaveValue('off');
+  await page.clock.fastForward(12 * hour);
+  expect(await checks()).toBe(3);
+});
+
+test('mises à jour signées, confirmation du redémarrage et erreur d’installation', async ({ page }) => {
+  await mockBackend(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('fx-settings', JSON.stringify({ updates: 'on' }));
+    window.__updateOffer = { version: '0.12.0', prerelease: true, installable: true };
+  });
+  await page.goto(url);
+  await page.locator('#update-details').click();
+  await page.locator('#update-install').click();
+  await expect(page.locator('#update-confirm')).toContainText(/redémarr/i);
+  await page.locator('#update-cancel').click();
+  expect(await page.evaluate(() => window.__updates.installs)).toEqual([]);
+  await page.locator('#update-install').click();
+  await page.locator('#update-confirm-install').click();
+  await expect(page.locator('#update-progress')).toHaveJSProperty('value', 53);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#update-confirm')).toBeVisible();
+  await page.evaluate(() => window.__finishUpdate());
+  await expect(page.locator('#update-confirm')).toBeHidden();
+  expect(await page.evaluate(() => window.__updates.installs)).toEqual([{ version: '0.12.0' }]);
+  await expect(page.locator('#update-status')).toContainText('Signature invalide');
+  await expect(page.locator('#update-releases')).toBeEnabled();
+});
+
 test('provenance des montants et accès depuis une anomalie de calcul', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
